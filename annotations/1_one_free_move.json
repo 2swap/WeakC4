@@ -1,0 +1,52 @@
+{
+  "rule": "one_free_move",
+  "title": "Forcing sequence with one free move",
+  "text": "Forcing sequence with one free move. Play the listed line: every Red move in it except the last is forcing (Yellow has one reply that doesn't lose immediately, the one listed). The last Red move is quiet: Yellow may reply freely. Each non-losing reply has its own forcing line to finish the game. Whenever Yellow leaves the line, take the immediate win.",
+  "nodes": {
+    "415657": {
+      "line": "23554",
+      "replies": {
+        "1": "3",
+        "2": "6",
+        "3": "44676",
+        "4": "3",
+        "5": "3",
+        "6": "23224",
+        "7": "3"
+      }
+    },
+    "436375656651": {
+      "line": "3",
+      "replies": {
+        "1": "4",
+        "2": "4",
+        "3": "4",
+        "5": "4",
+        "6": "4",
+        "7": "4"
+      }
+    },
+    "452513232231": {
+      "line": "5",
+      "replies": {
+        "1": "4",
+        "2": "4",
+        "3": "4",
+        "5": "4",
+        "6": "4",
+        "7": "4"
+      }
+    },
+    "43637563356657": {
+      "line": "7",
+      "replies": {
+        "1": "4",
+        "2": "4",
+        "3": "4",
+        "5": "4",
+        "6": "4",
+        "7": "4"
+      }
+    }
+  }
+}

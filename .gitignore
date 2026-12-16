@@ -4,3 +4,7 @@
 representations/webclient/graph.js
 representations/protobuf/solution.pb
 representations/minecraft/target
+
+# Local working directories
+mcvid/
+scratch/

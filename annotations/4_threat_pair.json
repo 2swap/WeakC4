@@ -1,0 +1,15 @@
+{
+  "rule": "threat_pair",
+  "title": "Threat pair",
+  "text": "Threat pair. Play the listed line. Every Red move in it except the last is forcing (Yellow has one reply that doesn't lose immediately, the one listed); whenever Yellow leaves the line, take the win. The last move creates a threat pair: two squares, one directly above the other in the given column, where Red would win. Yellow can never fill the lower one, because Red would then win on the upper one. From then on, each move play the first of these that applies: 1. Win. 2. Block Yellow's immediate win. 3. Play in the threat pair's column.",
+  "nodes": {
+    "4265655644": {
+      "line": "47635",
+      "column": "7"
+    },
+    "4265664445": {
+      "line": "57635",
+      "column": "7"
+    }
+  }
+}

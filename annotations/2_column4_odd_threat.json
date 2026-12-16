@@ -1,0 +1,79 @@
+{
+  "rule": "column4_odd_threat",
+  "title": "Column 4 odd threat",
+  "text": "Column 4 odd threat. Red aims to win on column 4, row 3, and waits for Yellow to be forced to fill column 4, row 2. Each move, play the first of these that applies: 1. Win. 2. Block Yellow's immediate win. 3. If column 4, row 3 is empty and not yet a Red winning square, play a move that makes it one. 4. If Yellow's last disc is on an odd row (1, 3, 5), play on top of it. Otherwise play the first column other than 4 whose next free square is on an even row (2, 4, 6). Whenever several moves fit a rule, take the one nearest the side given for the node (left: column 1 first; right: column 7 first).",
+  "nodes": {
+    "4363756331": {
+      "from": "left"
+    },
+    "4363756332": {
+      "from": "left"
+    },
+    "4363756333": {
+      "from": "left"
+    },
+    "4363756337": {
+      "from": "left"
+    },
+    "4366755353": {
+      "from": "left"
+    },
+    "4366755533": {
+      "from": "left"
+    },
+    "436375656652": {
+      "from": "left"
+    },
+    "436375656655": {
+      "from": "left"
+    },
+    "436375656656": {
+      "from": "left"
+    },
+    "436675553153": {
+      "from": "left"
+    },
+    "436675553155": {
+      "from": "left"
+    },
+    "436675553553": {
+      "from": "left"
+    },
+    "436675553663": {
+      "from": "left"
+    },
+    "436675566133": {
+      "from": "left"
+    },
+    "436675566353": {
+      "from": "left"
+    },
+    "436675566733": {
+      "from": "left"
+    },
+    "452213322255": {
+      "from": "left"
+    },
+    "452213335731": {
+      "from": "left"
+    },
+    "452213335737": {
+      "from": "left"
+    },
+    "43644443755554": {
+      "from": "right"
+    },
+    "43667555355663": {
+      "from": "left"
+    },
+    "43667555355713": {
+      "from": "left"
+    },
+    "45221333533375": {
+      "from": "left"
+    },
+    "4366755535566663": {
+      "from": "left"
+    }
+  }
+}

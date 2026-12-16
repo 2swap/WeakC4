@@ -1,0 +1,167 @@
+{
+  "rule": "triple_odds",
+  "title": "Triple odds",
+  "text": "Triple odds. Red builds the pattern _ R _ R _ on row 3 or 5, over columns 1-5 or 3-7, with one R in column 4. Its three blanks are odd-row Red threats; once chosen, the pattern is kept. Never play directly beneath a square where Yellow would win, unless there is no other move. Each move, play the first of these that applies: 1. Win. 2. Block Yellow's immediate win. 3. Play column 2 or 6 if its next free square is on row 2 or 4. 4. If there is no pattern yet: adopt one whose blanks are empty and whose two Rs are on the board (row 3 before row 5, columns 1-5 before 3-7), or else complete one by playing its one missing R. 5. Fill a blank. 6. Play on top of Yellow's last disc, unless that is directly beneath a blank. Then, by variant: even_odd: 7. play column 2, 4 or 6 if its next free square is on an even row; 8. play column 1, 3, 5 or 7 if its next free square is on an odd row; 9. play anywhere except directly beneath the middle blank. no_expose: 7. play anywhere except directly beneath a blank; 8. play anywhere except directly beneath the middle blank; 9. play anywhere. Whenever several moves fit a rule, take the one nearest the side given for the node (left: column 1 first; right: column 7 first); with 'right', the patterns are also preferred from the right (columns 3-7 before 1-5).",
+  "nodes": {
+    "4265646646": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "4265646647": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "4444422221": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "4444422223": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "4444422224": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "4444422225": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "4444422227": {
+      "variant": "no_expose",
+      "from": "left"
+    },
+    "4621242242": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "4621242245": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "4625212264": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "436444476661": {
+      "variant": "no_expose",
+      "from": "right"
+    },
+    "436444476664": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "436444476665": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "444441566227": {
+      "variant": "no_expose",
+      "from": "left"
+    },
+    "444441566665": {
+      "variant": "no_expose",
+      "from": "right"
+    },
+    "444442222662": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "444442222663": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "444442222667": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "444446666223": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "444446666224": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "444446666227": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "444447322221": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "444447322224": {
+      "variant": "no_expose",
+      "from": "left"
+    },
+    "444447322227": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "444447322664": {
+      "variant": "no_expose",
+      "from": "right"
+    },
+    "444447322665": {
+      "variant": "no_expose",
+      "from": "right"
+    },
+    "444447322667": {
+      "variant": "no_expose",
+      "from": "right"
+    },
+    "44444156666226": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "44444156666227": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "44444222266661": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "44444222266663": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "44444222266664": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "44444732222664": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "44444732222665": {
+      "variant": "even_odd",
+      "from": "left"
+    },
+    "44444732222667": {
+      "variant": "no_expose",
+      "from": "left"
+    },
+    "44444732266621": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "44444732266622": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "44444732266624": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "44444732266625": {
+      "variant": "even_odd",
+      "from": "right"
+    },
+    "44444732266627": {
+      "variant": "even_odd",
+      "from": "left"
+    }
+  }
+}
