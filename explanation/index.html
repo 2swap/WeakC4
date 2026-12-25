@@ -54,7 +54,7 @@
         <p>WeakC4 is a <i>search-free, low-knowledge</i> solution to 7x6 Connect 4, constructed by identifying a language which describes perfect play for a small subset of nodes, and then identifying a small opening tree which contains only those nodes as leaves.</p>
         <p>This website provides a formal <i>strategy</i> for optimal first-player <a href="https://en.wikipedia.org/wiki/Connect_Four">Connect Four</a> play, which is fundamentally different from existing <a href="https://en.wikipedia.org/wiki/Solved_game">strong and weak solutions</a> such as <a href="https://tromp.github.io/c4/fhour.html">Fhourstones</a>:</p>
         <ul>
-            <li>It depends on so little information that it fits in <a href="../solution.pb">about 12 kilobytes</a>.</li>
+            <li>It depends on so little information that it fits in <a href="../solution.pb">about 3 kilobytes</a>.</li>
             <li>It uses no search during runtime, running at <i>O(wh)</i> time complexity to select a move.</li>
             <li>It can be visualized in its entirety and rendered in realtime.</li>
             <li>It visually illustrates and confirms the existence of particularly challenging openings, lines, and variations already known to connect 4 players.</li>
@@ -110,7 +110,7 @@
         <p>The trick is for Red to merely play call-and-response with Yellow, playing in the same column as Yellow's last move. If Red does this, Red will win in the center column after a few dozen turns. We can visualize the final game board, regardless of how Yellow continues:</p>
         <img src="ClaimevenComplete.png" alt="Claimeven Complete">
 
-        <p>Notice how the puzzle's position only had a single column with an odd number of empty spaces remaining, and that was the row that Red needed to win on. All of the other columns had an even number of remaining spaces. This is important to notice, because if several columns had an odd number of spaces, then Yellow could intentionally fill one of them up, and Red would be forced to make a move, breaking the call-and-response pattern.</p>
+        <p>Notice how the puzzle's position only had a single column with an odd number of empty spaces remaining, and that was the column that Red needed to win on. All of the other columns had an even number of remaining spaces. This is important to notice, because if several columns had an odd number of spaces, then Yellow could intentionally fill one of them up, and Red would be forced to make a move, breaking the call-and-response pattern.</p>
         <p>As this strategy involves Red filling rows 2, 4, and 6, this strategy was dubbed <i>Claimeven</i> by Victor Allis in his paper <a href="https://tromp.github.io/c4/connect4_thesis.pdf">A Knowledge-based Approach of Connect-Four</a>.</p>
         <p>Unfortunately, there are not sufficiently many positions in Connect 4 which can be solved with pure Claimeven alone, so we need to generalize a bit further.</p>
 
@@ -118,7 +118,7 @@
         <p>The language I chose to express these "simple tricks" uses a "Steady State Diagram", which looks like this:</p>
         <img src="SteadyState.png" alt="Steady State Diagram">
         <p>This should be thought of as a "cheat sheet" which tells Red how to continue playing until winning, for the position drawn in the picture. The diagram features annotations on top of the grid squares which are to be used by Red to determine what to do next. As Red plays, the diagram does not change.</p>
-        <p>Every empty square carries a single hexadecimal digit, <code>0</code> through <code>d</code>, giving its <i>priority level</i> &mdash; <code>0</code> the strongest, <code>d</code> the weakest. (Fourteen levels plus the two disk colours make sixteen symbols: exactly four bits per square.)</p>
+        <p>Every empty square carries a single decimal digit, <code>0</code> through <code>9</code>, giving its <i>priority level</i> &mdash; <code>0</code> the strongest, <code>9</code> the weakest.</p>
         <p>To determine what Red should do, we look at all of the legal moves which Red can make right now. We completely disregard "floating" annotations: squares Red cannot play into this turn never matter, whatever digit they carry.</p>
         <img src="SteadyStateImmediate.png" alt="Steady State Immediate">
         <p>Note that this is a newer steady state language than presented in my Connect 4 videos. It was first demonstrated to be efficient by <a href="https://dave-zyx.github.io/">dave-zyx</a>, and I have merely adopted this model.</p>
@@ -126,7 +126,7 @@
         <ol>
             <li>Make a winning move, if available.</li>
             <li>Block an opponent winning move, if available.</li>
-            <li>Otherwise, consider the fourteen levels <code>0</code>, <code>1</code>, &hellip; <code>d</code> in order. At each level, look at the squares carrying that digit that Red can play into right now:
+            <li>Otherwise, consider the 10 levels <code>0</code>, <code>1</code>, &hellip; <code>9</code> in order. At each level, look at the squares carrying that digit that Red can play into right now:
                 <ul>
                     <li>exactly one &mdash; play it;</li>
                     <li>none &mdash; drop to the next level;</li>
@@ -154,11 +154,10 @@
         <p><a href="../">The resulting solution</a> has the following properties:</p>
         <ul>
             <li>It uses no search during runtime, running at <i>O(wh)</i> time complexity to select a move at any valid position.</li>
-            <li>It has been reduced to a total of under 2,600 nodes (subject to further reduction, see the graph page for a live count.) About two-thirds of these nodes are leaves representing steady states.</li>
-            <li>It depends on so little information that it fits in <a href="../solution.pb">about 12 kilobytes</a>.</li>
+            <li>It has been reduced to a total of under 1,500 nodes. About two-thirds of these nodes are leaves representing steady states.</li>
+            <li>It depends on so little information that it fits in <a href="../solution.pb">about 3 kilobytes</a>.</li>
             <li>This level of compression can be compared to <a href="https://tromp.github.io/c4/connect4_thesis.pdf">Allis (1988)</a>, who found an opening book of 500,000 nodes which permitted real-time play, but still invoked search.</li>
             <li>Traversing this tree and confirming its validity runs slightly faster on my machine than solving the game directly with Fhourstones, in some sense implying that this is the fastest "proof-by-compute" of the claim that connect 4 is a player-1-to-win game. This is even the case without any clever proof-of-correctness of steady-states which I have yet to implement- we are just brute-force checking them.</li>
-            <li>Sooner or later, I will make an Anki opening deck using the discovered branches, so that humans who wish to attempt memorization can do so.</li>
             <li>It can be visualized in its entirety and rendered in realtime.</li>
             <li>It visually illustrates and confirms the existence of particularly challenging openings, lines, and variations already known to connect 4 players.</li>
         </ul>
