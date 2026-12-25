@@ -45,7 +45,7 @@
         <div style="text-align: right; margin-top: -115;">
             <h2><i>2swap</i></h2>
         </div>
-        <img src="../sample.png" alt="Sample">
+        <img src="../graph.gif" alt="The solution graph, rotating">
         <br>
         <center><a href="../"><h1>View the solution to Connect 4 here</h1></a></center>
         <center><p>The graph, the viewer, and the verification tooling all live in the <a href="https://github.com/2swap/WeakC4">WeakC4 repository on GitHub</a>.</p></center>
@@ -147,6 +147,8 @@
             <li>I used all sorts of methods to select the best branches which are trimmed as much as possible. This involved a lot of search and backtracking, but realistically I wasn't able to search for minimal branches at a depth any higher than about 8. Finding the best branches in the opening involved lots of trial and error, some of my own intuition as a Connect 4 player, and soliciting suggestions for node-pruning from other players. Of course, I do not guarantee optimality of this graph.</li>
             <li><a href="https://en.wikipedia.org/wiki/Force-directed_graph_drawing">Force-directed graph spreading</a> was used to generate the graph visualization, appropriately spread-out in 3d-space. <a href="https://github.com/2swap/swaptube/blob/master/src/CUDA/graph_spread.cu">This was originally done in swaptube using CUDA</a>. Mirror forces were applied to guide the graph to reflect the mirror structure of the game. Since then, now that the graphs are much smaller, that code has migrated to this repository. <a href="https://github.com/2swap/WeakC4/blob/main/representations/webclient/spread_graph.py">[Code]</a></li>
         </ul>
+        <p>As a historical curiosity, here is what the graph looked like back then, as of commit <a href="https://github.com/2swap/WeakC4/commit/4570c971a9ec822b43c2bf6d47e9c2c60005acf9"><code>4570c97</code></a> (August 2025):</p>
+        <img src="../sample.png" alt="The solution graph as of August 2025">
         <p>Since then, there have been a lot of improvements, which can be seen here:</p>
         <iframe src="https://www.youtube.com/embed/0JkNVYtqE2M" style="display: block; width: 100%; aspect-ratio: 16 / 9; border: 0;" allowfullscreen></iframe>
 
@@ -180,6 +182,7 @@
         <li>dave-zyx <a href="https://dave-zyx.github.io/">simplified the steady state language used</a>, and found a smaller graph using that new language, which prompted me to adopt it in favor of my old language featured in my <a href="https://www.youtube.com/watch?v=KaljD3Q3ct0">Connect 4 videos</a>.</li>
         <li>CTL560 is a monster at finding steady states by hand.</li>
         <li>Meghanto used various of the above techniques on a CPU cluster, significantly reducing the graph.</li>
+        <li>Kirindenle, Geometer1729, and Antoine Lagache, who significantly reduced the number of steady states necessary to express the full set of leaves, without changing graph size.</li>
         <li>Thanks to the members of the Connect 4 Marauders Discord server for assistance in early graph reductions:
         <ul>
             <li>Radiant</li>
