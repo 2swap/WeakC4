@@ -9,10 +9,14 @@ it: a node with an annotation counts as a leaf solved by its rule, so its
 branches.json entry, and anything reachable only through it, is no longer
 needed. Nothing in `representations/` reads these files yet.
 
-This is fundamentally a human-facing feature for the sake of semantics and
+This is fundamentally a human-facing "feature" for the sake of semantics and
 memorability. They are not ingested by any representation in `representations/`,
-but will eventually be used in Anki (for human memorization) and the web viewer.
-It is not taken into account for, say, protobuf compression.
+but will eventually be reported as a curiosity in Anki (for human memorization)
+and the web viewer. It is not taken into account for, say, protobuf compression.
+
+As far as I (2swap) have been able to find, all information here is redundant
+with the steady states in the solution itself, as in, no reductions in the
+solution tree or steady state list are achievable by adoption of these rules.
 
 ## File format
 
