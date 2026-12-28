@@ -190,7 +190,7 @@ def mirror_key(key):
     return tuple(row[::-1] for row in key)
 
 
-def load_branches(path):
+def load_json_file(path):
     with open(path, "r") as f:
         return json.load(f)
 
@@ -198,11 +198,6 @@ def load_branches(path):
 def is_steady_state_entry(value):
     """A branches.json value that is a steady state index, not a move."""
     return isinstance(value, int) and not isinstance(value, bool)
-
-
-def load_steady_states(path):
-    with open(path, "r") as f:
-        return json.load(f)
 
 
 def board_has_four(board):
@@ -411,8 +406,8 @@ def main():
     jobs = args.jobs or (os.cpu_count() or 1)
     started = time.time()
 
-    branches = load_branches(BRANCHES)
-    steady_states = load_steady_states(STEADY_STATES)
+    branches = load_json_file(BRANCHES)
+    steady_states = load_json_file(STEADY_STATES)
 
     # Each check below runs independently of the others' outcome, so one
     # failing check never hides or blocks the rest - a check either raises
@@ -461,7 +456,7 @@ def main():
         "# Solution validation", "",
         f"_completed in {elapsed:.1f}s_", "",
         "| # | result | check",
-        "|---|--------|",
+        "|---|--------|" + "-" * 83,
     ]
     for number, description, passed, _details in checks:
         lines.append(f"| {number} | {'[PASS]' if passed else '[FAIL]'} | {description}")
