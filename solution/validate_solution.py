@@ -12,7 +12,7 @@ Specifically, we check that:
 (0) JSON structure of steady_states.json is valid
 (1) JSON structure of branches.json is valid
 (2) branches.json contains the empty board, as a branch
-(3) No two steady states are identical.
+(3) No two steady states are identical, or mirror images.
 (4) No two branches.json entries start from the same board, or mirror boards.
 (5) For each yellow-to-move node, all children satisfy exactly one of the following:
     (a) being present as a branch in branches.json,
@@ -281,13 +281,16 @@ def check_branches_contains_empty_board(branches):
 
 
 def check_steady_states_unique(steady_states):
-    """(3) No two steady states are identical."""
+    """(3) No two steady states are identical, or mirror images."""
     seen = {}
     failures = []
     for i, diagram in enumerate(steady_states):
         key = tuple(diagram)
+        mirror = tuple(mirror_diagram(diagram))
         if key in seen:
             failures.append([i, f"duplicates the steady state at index {seen[key]}"])
+        elif mirror in seen:
+            failures.append([i, f"mirrors the steady state at index {seen[mirror]}"])
         else:
             seen[key] = i
     return failures
