@@ -12,7 +12,7 @@ Specifically, we check that:
 (0) JSON structure of steady_states.json is valid
 (1) JSON structure of branches.json is valid
 (2) branches.json contains the empty board, as a branch
-(3) No two steady states are identical.
+(3) No two steady states are identical, or mirror images.
 (4) No two branches.json entries start from the same board, or mirror boards.
 (5) For each yellow-to-move node, all children satisfy exactly one of the following:
     (a) being present as a branch in branches.json,
@@ -190,7 +190,7 @@ def mirror_key(key):
     return tuple(row[::-1] for row in key)
 
 
-def load_branches(path):
+def load_json_file(path):
     with open(path, "r") as f:
         return json.load(f)
 
@@ -198,11 +198,6 @@ def load_branches(path):
 def is_steady_state_entry(value):
     """A branches.json value that is a steady state index, not a move."""
     return isinstance(value, int) and not isinstance(value, bool)
-
-
-def load_steady_states(path):
-    with open(path, "r") as f:
-        return json.load(f)
 
 
 def board_has_four(board):
@@ -286,13 +281,16 @@ def check_branches_contains_empty_board(branches):
 
 
 def check_steady_states_unique(steady_states):
-    """(3) No two steady states are identical."""
+    """(3) No two steady states are identical, or mirror images."""
     seen = {}
     failures = []
     for i, diagram in enumerate(steady_states):
         key = tuple(diagram)
+        mirror = tuple(mirror_diagram(diagram))
         if key in seen:
             failures.append([i, f"duplicates the steady state at index {seen[key]}"])
+        elif mirror in seen:
+            failures.append([i, f"mirrors the steady state at index {seen[mirror]}"])
         else:
             seen[key] = i
     return failures
@@ -411,8 +409,8 @@ def main():
     jobs = args.jobs or (os.cpu_count() or 1)
     started = time.time()
 
-    branches = load_branches(BRANCHES)
-    steady_states = load_steady_states(STEADY_STATES)
+    branches = load_json_file(BRANCHES)
+    steady_states = load_json_file(STEADY_STATES)
 
     # Each check below runs independently of the others' outcome, so one
     # failing check never hides or blocks the rest - a check either raises
@@ -461,7 +459,7 @@ def main():
         "# Solution validation", "",
         f"_completed in {elapsed:.1f}s_", "",
         "| # | result | check",
-        "|---|--------|",
+        "|---|--------|" + "-" * 83,
     ]
     for number, description, passed, _details in checks:
         lines.append(f"| {number} | {'[PASS]' if passed else '[FAIL]'} | {description}")
