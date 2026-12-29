@@ -1,0 +1,43 @@
+<div class="front" id="front">
+    <canvas id="canvas" width="350px" height="300px"></canvas>
+    <h4 id="text">Which steady state solves this position?</h4>
+</div>
+{{type:Name}}
+
+<script>
+(() => {
+    var w = 7;
+    var h = 6;
+    var ctx = document.getElementById('canvas').getContext('2d');
+    var back = document.getElementById('back');
+    var position = "{{Position}}";
+    var rows = "{{Diagram}}".split(",");
+
+    var grid = Array.from({ length: h }, () => Array(w).fill('#669'));
+    var heights = Array(w).fill(0);
+    position.split('').forEach((ch, i) => {
+        var x = parseInt(ch) - 1;
+        grid[heights[x]++][x] = i % 2 ? '#ff0' : '#f00';
+    });
+
+    ctx.font = 'bold 26px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            var cx = (x + 0.5) * 50;
+            var cy = (h - y - 0.5) * 50;
+            ctx.fillStyle = grid[y][x];
+            ctx.beginPath();
+            ctx.arc(cx, cy, 20, 0, 2 * Math.PI, false);
+            ctx.fill();
+            // The answer side shows the diagram on the squares still open.
+            if (back && y >= heights[x]) {
+                ctx.fillStyle = '#eee';
+                ctx.fillText(rows[h - 1 - y][x], cx, cy);
+            }
+        }
+    }
+    if (back) document.getElementById('text').textContent = '';
+})();
+</script>

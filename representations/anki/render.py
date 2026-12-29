@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build the "2swap's Connect 4" Anki deck from solution/.
-Reads solution/branches.json and solution/steady_states.json directly.
+Reads solution/branches.json and solution/steady_states.json directly, and the
+steady states' names from steady_state_names.json next to this script.
 """
+import html
 import json
 import random
 import requests
@@ -12,13 +14,15 @@ HERE = Path(__file__).resolve().parent
 SOLUTION_DIR = HERE.parent.parent / "solution"
 BRANCHES = SOLUTION_DIR / "branches.json"
 STEADY_STATES = SOLUTION_DIR / "steady_states.json"
+STEADY_STATE_NAMES = HERE / "steady_state_names.json"
 
 sys.path.insert(0, str(SOLUTION_DIR))
 import validate_solution as solution  # noqa: E402
 
 deck_name = "2swap's Connect 4"
 branch_model_name = deck_name
-steady_model_name = deck_name + " Steady State"
+entry_model_name = deck_name + " Steady State Entry"
+leaf_model_name = deck_name + " Leaf"
 
 # Note types the deck's cards use, built from the templates in this directory.
 # The template is named "Card 1" to match the note types in the published deck,
@@ -31,10 +35,17 @@ note_types = [
         "back": "Connect4_back.html",
     },
     {
-        "name": steady_model_name,
-        "fields": ["Diagram"],
+        # Steady States and Full-Game Practice: type in a whole diagram.
+        "name": entry_model_name,
+        "fields": ["Setup", "Name", "Diagram"],
         "front": "Connect4Steady_front.html",
         "back": "Connect4Steady_back.html",
+    },
+    {
+        "name": leaf_model_name,
+        "fields": ["Position", "Name", "Diagram"],
+        "front": "Connect4Leaf_front.html",
+        "back": "Connect4Leaf_back.html",
     },
 ]
 card_css = HERE / "Connect4.css"
@@ -50,10 +61,45 @@ def anki_connect(action, params={}):
             print("AnkiConnect Error: " + str(resp_json['error']))
         return resp_json
     except requests.ConnectionError:
-        print("AnkiConnect is not running. Please turn it on.")
+        sys.exit("AnkiConnect is not running. Please turn it on.")
 
 def create_anki_deck(deck):
     anki_connect("createDeck", { "deck": deck } )
+
+def sync_notes(deck, model, cards):
+    """Add each card (a dict of fields) to the deck, or update the note already
+    there with the same first field. Updating in place keeps review history, so
+    a steady state can be renamed without resetting its cards. Notes that no
+    longer match any card are reported, never deleted."""
+    create_anki_deck(deck)
+    key_field = next(iter(cards[0]))
+    ids = anki_connect("findNotes", { "query": f'"deck:{deck}" "note:{model}"' } )["result"] or []
+    infos = anki_connect("notesInfo", { "notes": ids } )["result"] or []
+    existing = {info["fields"][key_field]["value"]: info for info in infos}
+
+    new, updates = [], []
+    for card in cards:
+        info = existing.pop(card[key_field], None)
+        if info is None:
+            new.append({
+                "deckName": deck,
+                "modelName": model,
+                "fields": card,
+                "options": { "allowDuplicate": False },
+            })
+        elif any(info["fields"][name]["value"] != value for name, value in card.items()):
+            updates.append({ "action": "updateNoteFields", "version": 6, "params": {
+                "note": { "id": info["noteId"], "fields": card } } })
+
+    added = (anki_connect("addNotes", { "notes": new } )["result"] or []) if new else []
+    if updates:
+        for result in anki_connect("multi", { "actions": updates } )["result"] or []:
+            if isinstance(result, dict) and result.get("error"):
+                print("AnkiConnect Error: " + str(result["error"]))
+    print(f"{deck}: {sum(note is not None for note in added)} of {len(new)} new cards added, "
+          f"{len(updates)} updated, {len(cards) - len(new) - len(updates)} unchanged.")
+    if existing:
+        print(f"  {len(existing)} cards are no longer part of the deck. Delete them by hand if you like.")
 
 def build_note_types():
     print("Building note types...")
@@ -86,56 +132,45 @@ def build_note_types():
 
 def build_branches():
     print("Building branch cards...")
-    deck = deck_name + "::1. Branches"
-    create_anki_deck(deck)
-
     branches = json.loads(BRANCHES.read_text())
-    cards = [("learn:" + position, move) for position, move in branches.items()
+    cards = [{"Setup": "learn:" + position, "Move": move} for position, move in branches.items()
              if not solution.is_steady_state_entry(move)]
-    cards.sort(key=lambda card: (len(card[0]), card[0]))
+    cards.sort(key=lambda card: (len(card["Setup"]), card["Setup"]))
+    sync_notes(deck_name + "::1. Branches", branch_model_name, cards)
 
-    notes = [{
-        "deckName": deck,
-        "modelName": branch_model_name,
-        "fields": {
-            "Setup": setup,
-            "Move": move,
-        },
-        "options": {
-            "allowDuplicate": False
-        },
-    } for setup, move in cards]
-    anki_connect("addNotes", { "notes": notes } )
-    print(f"Added {len(notes)} branch cards to Anki.")
-
-def overlay_disks(board, diagram):
-    """The diagram with each of the board's disks drawn in as R/Y, for display."""
-    return ["".join("RY"[board[solution.ROWS - 1 - r][x] - 1] if board[solution.ROWS - 1 - r][x] else ch
-                    for x, ch in enumerate(row))
-            for r, row in enumerate(diagram)]
+def load_named_steady_states():
+    """The (name, diagram) of each steady state, by index. Names are matched by
+    diagram, not index, so reordering steady_states.json cannot shuffle them."""
+    diagrams = [",".join(diagram) for diagram in json.loads(STEADY_STATES.read_text())]
+    names = {",".join(entry["diagram"]): entry["name"].strip()
+             for entry in json.loads(STEADY_STATE_NAMES.read_text())}
+    unnamed = [i for i, diagram in enumerate(diagrams) if not names.get(diagram)]
+    if unnamed:
+        sys.exit(f"{STEADY_STATE_NAMES.name} has no name for steady states {unnamed}.")
+    owners = {}
+    for i, diagram in enumerate(diagrams):
+        other = owners.setdefault(names[diagram].casefold(), i)
+        if other != i:
+            sys.exit(f"Steady states {other} and {i} are both named {names[diagram]!r}.")
+    return [(html.escape(names[diagram], quote=False), diagram) for diagram in diagrams]
 
 def build_steady_states():
     print("Building steady state cards...")
-    deck = deck_name + "::3. Leaves"
-    create_anki_deck(deck)
+    cards = [{"Setup": "steady:" + diagram, "Name": name, "Diagram": diagram}
+             for name, diagram in load_named_steady_states()]
+    sync_notes(deck_name + "::3. Steady States", entry_model_name, cards)
 
+def build_leaves():
+    print("Building leaf cards...")
     branches = json.loads(BRANCHES.read_text())
-    steady_states = json.loads(STEADY_STATES.read_text())
-    # One card per entry in branches.txt.
-    diagrams = [overlay_disks(solution.board_from_position(position), steady_states[index])
-                for position, index in branches.items() if solution.is_steady_state_entry(index)]
-    notes = [{
-        "deckName": deck,
-        "modelName": steady_model_name,
-        "fields": {
-            "Diagram": ",".join(diagram),
-        },
-        "options": {
-            "allowDuplicate": False
-        },
-    } for diagram in diagrams]
-    anki_connect("addNotes", { "notes": notes } )
-    print(f"Added {len(notes)} steady state cards to Anki.")
+    steady_states = load_named_steady_states()
+    cards = []
+    for position, index in branches.items():
+        if solution.is_steady_state_entry(index):
+            name, diagram = steady_states[index]
+            cards.append({"Position": position, "Name": name, "Diagram": diagram})
+    cards.sort(key=lambda card: (len(card["Position"]), card["Position"]))
+    sync_notes(deck_name + "::4. Leaves", leaf_model_name, cards)
 
 def _mirror_key(key):
     return tuple(row[::-1] for row in key)
@@ -243,9 +278,6 @@ def _build_practice_sequences(red_lookup, is_leaf, rng):
 
 def build_practice():
     print("Building practice cards...")
-    deck = deck_name + "::2. Opening Practice"
-    create_anki_deck(deck)
-
     branches = json.loads(BRANCHES.read_text())
     red_lookup, is_leaf = _build_lookup(branches)
 
@@ -257,40 +289,83 @@ def build_practice():
                             (other.startswith(seq) or _mirror_sequence(other).startswith(seq))
                             for other in sequences)]
 
-    notes = [{
-        "deckName": deck,
-        "modelName": branch_model_name,
-        "fields": {
-            "Setup": "practice:" + seq,
-            "Move": "",
-        },
-        "options": {
-            "allowDuplicate": False
-        },
-    } for seq in sequences]
-    anki_connect("addNotes", { "notes": notes } )
-    print(f"Added {len(notes)} practice cards to Anki.")
+    sync_notes(deck_name + "::2. Opening Practice", branch_model_name,
+               [{"Setup": "practice:" + seq, "Move": ""} for seq in sequences])
+
+def _walk_games(red_lookup, either_side):
+    """Every oriented board reachable from the start by Red's committed moves,
+    mapped to all the (previous board, moves) that lead to it. On a symmetric
+    board Red's move is equally good mirrored: either_side follows both."""
+    start = solution.board_key("")
+    parents = {start: []}
+    frontier = [(start, "")]
+    while frontier:
+        next_frontier = []
+        for key, position in frontier:
+            move = red_lookup(key)
+            if move is None:
+                continue  # a leaf, or Red wins on the spot
+            red_moves = {move}
+            if either_side and key == _mirror_key(key):
+                red_moves.add(_mirror_sequence(move))
+            for red_move in sorted(red_moves):
+                board = solution.board_from_position(position + red_move)
+                for col in _legal_columns(board):
+                    moves = red_move + str(col + 1)
+                    child = solution.board_key(position + moves)
+                    if child not in parents:
+                        parents[child] = []
+                        next_frontier.append((child, position + moves))
+                    parents[child].append((key, moves))
+        frontier = next_frontier
+    return parents
+
+def _build_full_games(branches, red_lookup, rng):
+    """One game per leaf, as {leaf position: move sequence}.
+
+    Every game ends on the leaf in the orientation branches.json stores it, so
+    its diagram applies unmirrored. A few leaves are only reached that way if
+    Red plays the mirror image of the committed move on a symmetric board."""
+    start = solution.board_key("")
+    committed = _walk_games(red_lookup, either_side=False)
+    mirrored = _walk_games(red_lookup, either_side=True)
+    games = {}
+    for position, index in branches.items():
+        if not solution.is_steady_state_entry(index):
+            continue
+        key = solution.board_key(position)
+        parents = committed if key in committed else mirrored
+        if key not in parents:
+            sys.exit(f"No game reaches leaf {position} in its stored orientation.")
+        sequence = ""
+        while key != start:
+            key, moves = rng.choice(parents[key])
+            sequence = moves + sequence
+        games[position] = sequence
+    return games
+
+def build_full_games():
+    print("Building full-game practice cards...")
+    branches = json.loads(BRANCHES.read_text())
+    steady_states = load_named_steady_states()
+    red_lookup, _ = _build_lookup(branches)
+    cards = []
+    for position, sequence in _build_full_games(branches, red_lookup, random.Random(42)).items():
+        name, diagram = steady_states[branches[position]]
+        cards.append({"Setup": "game:" + sequence, "Name": name, "Diagram": diagram})
+    sync_notes(deck_name + "::5. Full-Game Practice", entry_model_name, cards)
 
 def build_instructions():
     print("Building instructions...")
-    create_anki_deck(deck_name + "::0. Instructions")
-    html = (HERE / "InstructionCard.html").read_text()
-    notes = [{
-        "deckName": deck_name + "::0. Instructions",
-        "modelName": "Basic",
-        "fields": {
-            "Front": "Turn the card to see how to use this deck!",
-            "Back": html,
-        },
-        "options": {
-            "allowDuplicate": False
-        },
-    }]
-    anki_connect("addNotes", { "notes": notes } )
-    print("Added instructions card to Anki.")
+    sync_notes(deck_name + "::0. Instructions", "Basic", [{
+        "Front": "Turn the card to see how to use this deck!",
+        "Back": (HERE / "InstructionCard.html").read_text(),
+    }])
 
 build_note_types()
 build_instructions()
 build_branches()
 build_practice()
 build_steady_states()
+build_leaves()
+build_full_games()
