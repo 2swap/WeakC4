@@ -139,20 +139,20 @@ def build_branches():
     sync_notes(deck_name + "::1. Branches", branch_model_name, cards)
 
 def load_named_steady_states():
-    """The (name, diagram) of each steady state, by index. Names are matched by
-    diagram, not index, so reordering steady_states.json cannot shuffle them."""
+    """The (name, diagram) of each steady state, by index. The names file lists
+    one name per steady state, in the same order as steady_states.json."""
     diagrams = [",".join(diagram) for diagram in json.loads(STEADY_STATES.read_text())]
-    names = {",".join(entry["diagram"]): entry["name"].strip()
-             for entry in json.loads(STEADY_STATE_NAMES.read_text())}
-    unnamed = [i for i, diagram in enumerate(diagrams) if not names.get(diagram)]
-    if unnamed:
-        sys.exit(f"{STEADY_STATE_NAMES.name} has no name for steady states {unnamed}.")
+    names = [name.strip() for name in json.loads(STEADY_STATE_NAMES.read_text())]
+    if len(names) != len(diagrams):
+        sys.exit(f"{STEADY_STATE_NAMES.name} has {len(names)} names for {len(diagrams)} steady states.")
     owners = {}
-    for i, diagram in enumerate(diagrams):
-        other = owners.setdefault(names[diagram].casefold(), i)
+    for i, name in enumerate(names):
+        if not name:
+            sys.exit(f"{STEADY_STATE_NAMES.name} has no name for steady state {i}.")
+        other = owners.setdefault(name.casefold(), i)
         if other != i:
-            sys.exit(f"Steady states {other} and {i} are both named {names[diagram]!r}.")
-    return [(html.escape(names[diagram], quote=False), diagram) for diagram in diagrams]
+            sys.exit(f"Steady states {other} and {i} are both named {name!r}.")
+    return [(html.escape(name, quote=False), diagram) for name, diagram in zip(names, diagrams)]
 
 def build_steady_states():
     print("Building steady state cards...")
