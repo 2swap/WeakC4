@@ -63,11 +63,11 @@
         ctx.arc((x + 0.5) * 50, (h - y - 0.5) * 50, 20, 0, 2 * Math.PI, false);
         ctx.fill();
     };
-    var ring = (x, y, color) => {
+    var ring = (x, y, color, width = 3) => {
         ctx.strokeStyle = color;
-        ctx.lineWidth = 3;
+        ctx.lineWidth = width;
         ctx.beginPath();
-        ctx.arc((x + 0.5) * 50, (h - y - 0.5) * 50, 22, 0, 2 * Math.PI, false);
+        ctx.arc((x + 0.5) * 50, (h - y - 0.5) * 50, 20.5 + width / 2, 0, 2 * Math.PI, false);
         ctx.stroke();
     };
 
@@ -82,11 +82,15 @@
             disk(x, y, grid[y][x]);
             var ch = back ? answer[n] : typed[n];
             if (ch) {
-                ctx.fillStyle = grid[y][x] === YELLOW ? '#000' : '#fff';
+                // Each digit is graded as soon as it is typed. On a piece, only
+                // the ring is colored, so the digit stays readable.
+                var grade = typed[n] === answer[n] ? CORRECT_COLOR : WRONG_COLOR;
+                ctx.fillStyle = grid[y][x] === EMPTY ? grade : grid[y][x] === YELLOW ? '#000' : '#fff';
                 ctx.fillText(ch, (x + 0.5) * 50, (h - y - 0.5) * 50);
-            }
-            if (back) ring(x, y, typed[n] === answer[n] ? CORRECT_COLOR : WRONG_COLOR);
-            else if (!playing() && n === typed.length) ring(x, y, '#fff');
+                ctx.globalAlpha = 0.45;
+                ring(x, y, grade, 5);
+                ctx.globalAlpha = 1.0;
+            } else if (!playing() && n === typed.length) ring(x, y, '#fff');
         }
         if (playing() && hoverCol >= 0 && heights[hoverCol] < h) {
             ctx.globalAlpha = 0.2;
@@ -117,7 +121,7 @@
     if (back) {
         var right = answer.split('').filter((ch, n) => ch === typed[n]).length;
         text.textContent = right === CELLS ? 'All ' + CELLS + ' digits right!'
-            : right + ' of ' + CELLS + ' digits right. Red rings mark the ones to fix.';
+            : right + ' of ' + CELLS + ' digits right. The rest are red.';
         text.style.color = right === CELLS ? CORRECT_COLOR : WRONG_COLOR;
     } else {
         input.addEventListener('input', () => {

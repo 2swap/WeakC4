@@ -8,6 +8,7 @@ import json
 import random
 import requests
 import sys
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -101,6 +102,28 @@ def sync_notes(deck, model, cards):
     if existing:
         print(f"  {len(existing)} cards are no longer part of the deck. Delete them by hand if you like.")
 
+def order_new_cards(deck, model, cards):
+    """Put the deck's unstudied cards in the order of the given list. Anki
+    shuffles cards as they are added if the deck's options say so. Cards that
+    have been studied, suspended or buried are left alone."""
+    key_field = next(iter(cards[0]))
+    order = {card[key_field]: i for i, card in enumerate(cards)}
+    ids = anki_connect("findCards", {
+        "query": f'"deck:{deck}" "note:{model}" is:new -is:suspended -is:buried' } )["result"] or []
+    infos = [info for info in anki_connect("cardsInfo", { "cards": ids } )["result"] or []
+             if info["fields"][key_field]["value"] in order]
+    if not infos:
+        return
+    infos.sort(key=lambda info: order[info["fields"][key_field]["value"]])
+    # Only AnkiConnect's JSON-RPC interface can move new cards.
+    response = requests.post("http://localhost:8765/api/v1", json={
+        "jsonrpc": "2.0", "id": 1, "method": "scheduling.repositionNewCards",
+        "params": { "cardIds": [str(info["cardId"]) for info in infos], "startingFrom": 1 } }).json()
+    if response.get("error"):
+        print("  Could not put new cards in order: " + str(response["error"]))
+    else:
+        print(f"  {len(infos)} new cards put in order.")
+
 def build_note_types():
     print("Building note types...")
     existing = anki_connect("modelNames")["result"]
@@ -130,13 +153,31 @@ def build_note_types():
             } )
             print(f"Created note type {note_type['name']}.")
 
+def _branches_depth_first(branches):
+    """The branch positions in depth-first order: each line is followed to its
+    end, taking Yellow's replies from left to right, before backing up."""
+    stored = {_canon(solution.board_key(position)): position for position, move in branches.items()
+              if not solution.is_steady_state_entry(move)}
+    ordered = []
+
+    def visit(position):
+        ordered.append(position)
+        position += branches[position]
+        for col in _legal_columns(solution.board_from_position(position)):
+            child = stored.pop(_canon(solution.board_key(position + str(col + 1))), None)
+            if child is not None:
+                visit(child)
+
+    visit(stored.pop(_canon(solution.board_key(""))))
+    return ordered
+
 def build_branches():
     print("Building branch cards...")
     branches = json.loads(BRANCHES.read_text())
-    cards = [{"Setup": "learn:" + position, "Move": move} for position, move in branches.items()
-             if not solution.is_steady_state_entry(move)]
-    cards.sort(key=lambda card: (len(card["Setup"]), card["Setup"]))
+    cards = [{"Setup": "learn:" + position, "Move": branches[position]}
+             for position in _branches_depth_first(branches)]
     sync_notes(deck_name + "::1. Branches", branch_model_name, cards)
+    order_new_cards(deck_name + "::1. Branches", branch_model_name, cards)
 
 def load_named_steady_states():
     """The (name, diagram) of each steady state, by index. The names file lists
@@ -156,9 +197,15 @@ def load_named_steady_states():
 
 def build_steady_states():
     print("Building steady state cards...")
-    cards = [{"Setup": "steady:" + diagram, "Name": name, "Diagram": diagram}
-             for name, diagram in load_named_steady_states()]
+    # The steady states that solve the most leaves come first.
+    uses = Counter(filter(solution.is_steady_state_entry, json.loads(BRANCHES.read_text()).values()))
+    steady_states = load_named_steady_states()
+    cards = []
+    for index in sorted(range(len(steady_states)), key=lambda index: (-uses[index], index)):
+        name, diagram = steady_states[index]
+        cards.append({"Setup": "steady:" + diagram, "Name": name, "Diagram": diagram})
     sync_notes(deck_name + "::3. Steady States", entry_model_name, cards)
+    order_new_cards(deck_name + "::3. Steady States", entry_model_name, cards)
 
 def build_leaves():
     print("Building leaf cards...")

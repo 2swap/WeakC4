@@ -2,7 +2,6 @@
     <canvas id="canvas" width="350px" height="300px"></canvas>
     <h4 id="text">Which steady state solves this position?</h4>
 </div>
-{{type:Name}}
 
 <script>
 (() => {
@@ -38,6 +37,6 @@
             }
         }
     }
-    if (back) document.getElementById('text').textContent = '';
+    if (back) document.getElementById('text').style.display = 'none';
 })();
 </script>
